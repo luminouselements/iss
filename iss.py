@@ -383,7 +383,7 @@ def format_alert_message(
     vis_label = "lit" if visibility == "daylight" else visibility
     return (
         "🛰️ Int'l Space Station\n"
-        f"📍 {latitude:.4f}, {longitude:.4f}\n"
+        f"📍 {latitude:.4f} {longitude:.4f}\n"
         f"🛣️ {distance:.0f} mi 🧭{bearing}\n"
         f"🪂 {altitude:.0f} mi\n"
         f"🔦 {vis_label}\n"

@@ -36,7 +36,7 @@ override values loaded from that file.
 | `ISS_TARGET_LAT` | `27.9506` | Target latitude |
 | `ISS_TARGET_LON` | `-82.4572` | Target longitude |
 | `ISS_USE_FOOTPRINT` | `false` | Use half the API footprint as the range |
-| `ISS_RADIUS_MILES` | `400` | Radius used when footprint mode is off |
+| `ISS_RADIUS_MILES` | `400` | Radius used when footprint mode is off; finite positive values only |
 | `ISS_REQUIRE_VISIBILITY` | `daylight` | Exact ISS visibility value; empty disables it |
 | `ISS_MAX_GROUND_SUN_ALT` | `-3.0` | Maximum ground Sun altitude; empty disables the filter |
 | `ISS_STATE_FILE` | `iss_state.json` | State path; relative paths use the script directory |
@@ -47,10 +47,33 @@ override values loaded from that file.
 
 Boolean values accept `true`, `false`, `1`, `0`, `yes`, `no`, `on`, or `off`.
 
+For `ISS_RADIUS_MILES` and `--radius`/`--radius-miles`, the minimum is
+greater than `0` miles. There is no configured maximum; any finite positive
+radius is accepted.
+
 ## Run
 
 ```powershell
 .venv\Scripts\python iss.py
+```
+
+Use `--channel` to override `ISS_CHANNEL_INDEX` for one run:
+
+```powershell
+.venv\Scripts\python iss.py --channel 3
+```
+
+Use `--radius` (or `--radius-miles`) to override `ISS_RADIUS_MILES`, and
+`--node-host` to override `ISS_NODE_HOST` for one run:
+
+```powershell
+.venv\Scripts\python iss.py --radius 500 --node-host 192.0.2.10
+```
+
+Use `--cooldown` to override `ISS_COOLDOWN_SECONDS` for one run:
+
+```powershell
+.venv\Scripts\python iss.py --cooldown 90
 ```
 
 The script exits with status `0` when it completes without an alert or when an

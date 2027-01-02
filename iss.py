@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import math
 import os
@@ -107,7 +108,12 @@ def _env_optional_float(name: str, default: float | None) -> float | None:
     return value
 
 
-def load_config() -> Config:
+def load_config(
+    channel_index_override: int | None = None,
+    radius_miles_override: float | None = None,
+    node_host_override: str | None = None,
+    cooldown_seconds_override: int | None = None,
+) -> Config:
     api_url = os.getenv(
         "ISS_API_URL",
         "https://api.wheretheiss.at/v1/satellites/25544?units=miles",
@@ -130,7 +136,13 @@ def load_config() -> Config:
         raise ValueError("ISS_TARGET_LON must be between -180 and 180")
 
     use_footprint = _env_bool("ISS_USE_FOOTPRINT", False)
-    radius_miles = _env_float("ISS_RADIUS_MILES", 400.0)
+    radius_miles = (
+        radius_miles_override
+        if radius_miles_override is not None
+        else _env_float("ISS_RADIUS_MILES", 400.0)
+    )
+    if not math.isfinite(radius_miles):
+        raise ValueError("ISS_RADIUS_MILES must be finite")
     if radius_miles <= 0:
         raise ValueError("ISS_RADIUS_MILES must be greater than zero")
 
@@ -150,15 +162,27 @@ def load_config() -> Config:
         state_file = SCRIPT_DIR / state_file
     state_file = state_file.resolve()
 
-    cooldown_seconds = _env_int("ISS_COOLDOWN_SECONDS", 45 * 60)
+    cooldown_seconds = (
+        cooldown_seconds_override
+        if cooldown_seconds_override is not None
+        else _env_int("ISS_COOLDOWN_SECONDS", 45 * 60)
+    )
     if cooldown_seconds < 0:
         raise ValueError("ISS_COOLDOWN_SECONDS must not be negative")
 
-    node_host = os.getenv("ISS_NODE_HOST", "127.0.0.1").strip()
+    node_host = (
+        node_host_override
+        if node_host_override is not None
+        else os.getenv("ISS_NODE_HOST", "127.0.0.1")
+    ).strip()
     if not node_host:
         raise ValueError("ISS_NODE_HOST must not be empty")
 
-    channel_index = _env_int("ISS_CHANNEL_INDEX", 0)
+    channel_index = (
+        channel_index_override
+        if channel_index_override is not None
+        else _env_int("ISS_CHANNEL_INDEX", 0)
+    )
     if channel_index < 0:
         raise ValueError("ISS_CHANNEL_INDEX must not be negative")
 
@@ -233,7 +257,7 @@ def compass_bearing(lat1: float, lon1: float, lat2: float, lon2: float) -> str:
     y = math.cos(phi1) * math.sin(phi2) - math.sin(phi1) * math.cos(phi2) * math.cos(dlambda)
     deg = (math.degrees(math.atan2(x, y)) + 360) % 360
 
-    dirs = ["⬆️ N", "↗️ NE", "➡️ E", "↘️ SE", "⬇️ S", "↙️ SW", "⬅️ W", "↖️ NW"]
+    dirs = ["N⬆️", "NE↗️", "E➡️", "SE↘️", "S⬇️", "SW↙️", "W⬅️", "NW↖️"]
     return dirs[round(deg / 45) % 8]
 
 
@@ -355,13 +379,12 @@ def format_alert_message(
     visibility: str,
     phase: str,
 ) -> str:
-    bearing_label = bearing.split(" ", 1)[-1]
     vis_label = "lit" if visibility == "daylight" else visibility
     return (
-        "🛰️ ISS\n"
-        f"📍 {target_name}\n"
-        f"↔️ {distance:.0f} mi 🔭{bearing_label}\n"
-        f"↕️ {altitude:.0f} mi\n"
+        "🛰️ Int'l Space Station\n"
+        f"📍{target_name}\n"
+        f"🛣️ {distance:.0f} mi 🧭{bearing}\n"
+        f"🪂 {altitude:.0f} mi\n"
         f"🔦 {vis_label}\n"
         f"{phase}\n"
     )
@@ -390,9 +413,43 @@ def send_meshtastic(message: str, config: Config) -> None:
                 print(f"[WARN] Could not close Meshtastic interface: {exc}", file=sys.stderr)
 
 
-def main() -> int:
+def parse_cli_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Check ISS range and send a Meshtastic alert."
+    )
+    parser.add_argument(
+        "--channel",
+        type=int,
+        help="override ISS_CHANNEL_INDEX for this run",
+    )
+    parser.add_argument(
+        "--radius",
+        "--radius-miles",
+        dest="radius",
+        type=float,
+        help="override ISS_RADIUS_MILES for this run",
+    )
+    parser.add_argument(
+        "--node-host",
+        help="override ISS_NODE_HOST for this run",
+    )
+    parser.add_argument(
+        "--cooldown",
+        type=int,
+        help="override ISS_COOLDOWN_SECONDS for this run",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_cli_args(argv)
     try:
-        config = load_config()
+        config = load_config(
+            channel_index_override=args.channel,
+            radius_miles_override=args.radius,
+            node_host_override=args.node_host,
+            cooldown_seconds_override=args.cooldown,
+        )
     except ValueError as exc:
         print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] Configuration error: {exc}", file=sys.stderr)
         return 2

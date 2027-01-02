@@ -372,7 +372,8 @@ def truncate_utf8(message: str, max_bytes: int) -> str:
 
 
 def format_alert_message(
-    target_name: str,
+    latitude: float,
+    longitude: float,
     distance: float,
     bearing: str,
     altitude: float,
@@ -382,12 +383,12 @@ def format_alert_message(
     vis_label = "lit" if visibility == "daylight" else visibility
     return (
         "🛰️ Int'l Space Station\n"
-        f"📍{target_name}\n"
+        f"📍 {latitude:.4f}, {longitude:.4f}\n"
         f"🛣️ {distance:.0f} mi 🧭{bearing}\n"
         f"🪂 {altitude:.0f} mi\n"
         f"🔦 {vis_label}\n"
         f"{phase}\n"
-        "🔗[NASA](https://orbitalradar.com/iss-tracker)\n"
+        "🔗 [NASA](https://orbitalradar.com/iss-tracker)\n"
     )
 
 
@@ -533,7 +534,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     msg = format_alert_message(
-        config.target_name,
+        iss_data.latitude,
+        iss_data.longitude,
         dist,
         bearing,
         iss_data.altitude,

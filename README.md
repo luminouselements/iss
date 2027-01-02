@@ -156,12 +156,12 @@ addresses, local paths, and exception details.
 
 ## Example alert
 
-The message is formatted as a compact six-line payload. Values below are
+The message is formatted as a compact seven-line payload. Values below are
 illustrative:
 
 ```text
 🛰️ Int'l Space Station
-📍Tampa, FL
+📍 38.1234, -76.5432
 🛣️ 328 mi 🧭N⬆️
 🪂 261 mi
 🔦 lit

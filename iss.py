@@ -387,6 +387,7 @@ def format_alert_message(
         f"🪂 {altitude:.0f} mi\n"
         f"🔦 {vis_label}\n"
         f"{phase}\n"
+        "🔗[NASA](https://orbitalradar.com/iss-tracker)\n"
     )
 
 

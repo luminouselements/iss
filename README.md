@@ -160,12 +160,19 @@ The message is formatted as a compact six-line payload. Values below are
 illustrative:
 
 ```text
-🛰️ ISS
-📍 Tampa, FL
-↔️ 328 mi 🔭N
-↕️ 261 mi
+🛰️ Int'l Space Station
+📍Tampa, FL
+🛣️ 328 mi 🧭N⬆️
+🪂 261 mi
 🔦 lit
 🌆 civil twilight
+```
+
+The compass bearing label displays the direction first, followed by its
+arrow emoji. The eight labels are:
+
+```text
+N⬆️  NE↗️  E➡️  SE↘️  S⬇️  SW↙️  W⬅️  NW↖️
 ```
 
 ## Security
